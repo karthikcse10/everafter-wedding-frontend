@@ -1,0 +1,118 @@
+// In development, Vite proxies /api to Spring Boot. Set VITE_API_BASE_URL
+// when the backend is hosted at a different address or under another context path.
+const BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+
+// Synchronous, so existing components work without changes
+function api(method, path, body) {
+    const xhr = new XMLHttpRequest();
+    try {
+        xhr.open(method, BASE + path, false);
+        if (body) xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.send(body ? JSON.stringify(body) : null);
+    } catch (error) {
+        if (method !== 'GET') window.alert('Backend is not reachable.');
+        throw error;
+    }
+    if (xhr.status === 0) {
+        const message = 'Backend is not reachable. Check the Spring Boot URL and that the server is running.';
+        if (method !== 'GET') window.alert(message);
+        throw new Error(message);
+    }
+    // Missing records and rejected credentials are expected for reads/login.
+    // A write returning 404 is an API contract error and must not look successful.
+    if ((xhr.status === 401 && (method === 'GET' || path.endsWith('/login')))
+        || (xhr.status === 404 && (method === 'GET' || path.endsWith('/login')))) return null;
+    if (xhr.status >= 400) {
+        let message = 'Request failed. Check that Spring Boot is running.';
+        try {
+            const payload = JSON.parse(xhr.responseText);
+            message = payload.detail || payload.message || message;
+        } catch { /* Keep the fallback for non-JSON errors. */ }
+        if (method !== 'GET') window.alert(message);
+        throw new Error(message);
+    }
+    if (!xhr.responseText) return true;
+    try {
+        return JSON.parse(xhr.responseText);
+    } catch {
+        // Some Spring Boot endpoints return plain text for successful writes.
+        return xhr.responseText;
+    }
+}
+
+const list = (path) => {
+    try { return api('GET', path) || []; } catch { return []; }
+};
+const clean = (email) => String(email || '').trim().toLowerCase();
+const notify = (name) => window.dispatchEvent(new Event(`everafter-${name}-updated`));
+const changed = (name, result) => { notify(name); return result; };
+
+// Admin
+export const adminLogin = (username, password) => api('POST', '/admin/login', { identifier: username, password });
+
+// Customer
+const customerPath = (email) => `/customers/${encodeURIComponent(clean(email))}`;
+export const getCustomerRecords = () => list('/customers');
+export const getCustomerRecord = (email) => api('GET', customerPath(email));
+export const saveCustomerRecord = (record) => api('POST', '/customers', { email: record.email });
+export const addCustomerBooking = (email, booking) =>
+    changed('customer-bookings', api('POST', `${customerPath(email)}/bookings`, booking));
+export const updateCustomerBooking = (email, id, changes) =>
+    changed('customer-bookings', api('PUT', `${customerPath(email)}/bookings/${id}`, changes));
+export const removeCustomerBooking = (email, id) =>
+    changed('customer-bookings', api('DELETE', `${customerPath(email)}/bookings/${id}`));
+
+// Vendor
+export const getVendorRecords = () => list('/vendors');
+export const getVendorRecord = (email) => getVendorRecords().find((r) => r.email === clean(email)) || null;
+export const saveVendorRecord = (record) => api('POST', '/vendors', record);
+export const authenticateVendor = (identifier, password) =>
+    api('POST', '/vendors/login', { identifier: identifier || '', password });
+
+// Staff
+export const getStaffRecords = () => list('/staff');
+export const getStaffRecord = (email) => getStaffRecords().find((r) => r.email === clean(email)) || null;
+export const saveStaffRecord = (record) => api('POST', '/staff', record);
+export const authenticateStaff = (email, password) =>
+    api('POST', '/staff/login', { identifier: email || '', password });
+
+// Vendor bookings
+export const getVendorBookingRecords = () => list('/vendor-bookings');
+export function getVendorBookings(vendorId, vendorName = '') {
+    const records = getVendorBookingRecords();
+    const normalizedVendorName = String(vendorName || '').trim().toLowerCase();
+    const belongsToVendor = (booking) =>
+        booking.vendorId === vendorId
+        || booking.bookedByVendorId === vendorId
+        || (normalizedVendorName && String(booking.vendorName || '').trim().toLowerCase() === normalizedVendorName);
+    const fromCustomers = records.filter((b) =>
+        belongsToVendor(b)
+        && b.bookingType !== 'vendor'
+        && !b.bookedByVendorId
+    );
+    const latest = records.filter((b) => b.bookingType === 'vendor' && belongsToVendor(b)).at(-1);
+    return latest ? [...fromCustomers, latest] : fromCustomers;
+}
+export const getCustomerVendorBookings = (email) =>
+    getVendorBookingRecords().filter((b) => b.customerEmail === clean(email) && !b.bookedByVendorId);
+export const addVendorBooking = (booking) => changed('vendor-bookings', api('POST', '/vendor-bookings', booking));
+export const updateVendorBooking = (id, changes) =>
+    changed('vendor-bookings', Boolean(api('PUT', `/vendor-bookings/${id}`, changes)));
+export const removeVendorBooking = (id) =>
+    changed('vendor-bookings', Boolean(api('DELETE', `/vendor-bookings/${id}`)));
+
+// Staff bookings
+export const getStaffBookingRecords = () => list('/staff-bookings');
+export const addStaffBooking = (booking) => changed('staff-bookings', api('POST', '/staff-bookings', booking));
+export const updateStaffBooking = (id, changes) =>
+    changed('staff-bookings', Boolean(api('PUT', `/staff-bookings/${id}`, changes)));
+export const removeStaffBooking = (id) =>
+    changed('staff-bookings', Boolean(api('DELETE', `/staff-bookings/${id}`)));
+
+// Contact messages and booking inquiries
+export const getInquiries = () => list('/inquiries');
+export const addInquiry = (inquiry) => changed('inquiries', api('POST', '/inquiries', inquiry));
+export const deleteInquiry = (id) => changed('inquiries', Boolean(api('DELETE', `/inquiries/${id}`)));
+
+// Refresh data changed in other browsers
+setInterval(() => ['customer-bookings', 'vendor-bookings', 'staff-bookings', 'inquiries'].forEach(notify), 5000);

@@ -1,0 +1,22 @@
+.filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; margin-bottom: 2.6rem; }
+.chip { padding: 0.55rem 1.4rem; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--forest); transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.chip:hover { border-color: var(--gold); }
+.chip.active { background: var(--forest); color: var(--ivory); border-color: var(--forest); }
+
+.masonry { columns: 4; column-gap: 0; }
+.tile { position: relative; break-inside: avoid; margin-bottom: 0; border: 3px solid var(--gold); box-sizing: border-box; border-radius: 0; overflow: hidden; cursor: zoom-in; aspect-ratio: 4/3; box-shadow: none; }
+.tile img { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.tile:hover img { transform: scale(1.07); }
+.tile figcaption {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 1.3rem;
+  background: linear-gradient(transparent 45%, rgba(10, 18, 13, 0.78)); color: #fff;
+  opacity: 1; transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tile:hover figcaption, .tile:focus-visible figcaption { opacity: 1; }
+.tile strong { font-family: var(--font-serif); font-size: 1.4rem; font-weight: 500; }
+.tile span { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-light); }
+.tile:focus-visible { outline: 3px solid var(--gold); }
+
+@media (max-width: 1100px) { .masonry { columns: 3; } }
+@media (max-width: 700px) { .masonry { columns: 2; } }
+@media (max-width: 560px) { figcaption { opacity: 1 !important; } }

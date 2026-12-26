@@ -1,0 +1,231 @@
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { getVendorRecord, getVendorRecords } from '../utils/vendorData.js';
+import { addVendorBooking, getVendorBookings, removeVendorBooking, updateVendorBooking } from '../utils/vendorBookingData.js';
+import './VendorDashboard.css';
+
+const emptyBooking = {
+  vendorId: '',
+  coupleName: '',
+  eventDate: '',
+  eventTime: '',
+  location: '',
+  guests: '',
+  vendorAmount: '',
+  requirements: '',
+};
+
+export default function VendorDashboard() {
+  const navigate = useNavigate();
+  const email = sessionStorage.getItem('everafter-vendor-email');
+  const vendor = email ? getVendorRecord(email) : null;
+  const [bookingsVersion, setBookingsVersion] = useState(0);
+  const [booking, setBooking] = useState(emptyBooking);
+  const [message, setMessage] = useState('');
+  const [editingBookingId, setEditingBookingId] = useState(null);
+  const [editedBooking, setEditedBooking] = useState(null);
+  const vendors = getVendorRecords();
+  const incomingBookings = vendor ? getVendorBookings(vendor.vendorId, vendor.businessName) : [];
+  void bookingsVersion;
+
+  useEffect(() => {
+    const refreshBookings = () => setBookingsVersion((current) => current + 1);
+    window.addEventListener('storage', refreshBookings);
+    window.addEventListener('everafter-vendor-bookings-updated', refreshBookings);
+    return () => {
+      window.removeEventListener('storage', refreshBookings);
+      window.removeEventListener('everafter-vendor-bookings-updated', refreshBookings);
+    };
+  }, []);
+  const totalBookingAmount = incomingBookings.reduce((sum, booking) => sum + Number(booking.vendorAmount ?? booking.amount ?? 0), 0);
+  const lastBookingDate = incomingBookings
+    .map((booking) => booking.eventDate)
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+  const formatBookingDate = (date) => {
+    if (!date) return 'No date yet';
+    return new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${date}T00:00:00`));
+  };
+
+  if (!email || !vendor) return <Navigate to="/login/vendor" replace />;
+
+  const logout = () => {
+    sessionStorage.removeItem('everafter-vendor-email');
+    navigate('/login/vendor');
+  };
+
+  const updateBooking = (event) => {
+    setBooking((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
+
+  const startEditingBooking = (item) => {
+    setEditingBookingId(item.id);
+    setEditedBooking({
+      coupleName: item.coupleName || '',
+      eventDate: item.eventDate || '',
+      eventTime: item.eventTime || '',
+      location: item.location || '',
+      guests: item.guests || '',
+      vendorAmount: item.vendorAmount ?? item.amount ?? '',
+      vendorCategory: item.vendorCategory || '',
+      requirements: item.requirements || '',
+    });
+  };
+
+  const updateEditedBooking = (event) => {
+    setEditedBooking((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
+
+  const saveEditedBooking = (event) => {
+    event.preventDefault();
+    const updated = updateVendorBooking(editingBookingId, {
+      ...editedBooking,
+      amount: editedBooking.vendorAmount,
+    });
+    if (updated) {
+      setEditingBookingId(null);
+      setEditedBooking(null);
+      setMessage('Booking details have been updated.');
+    }
+  };
+
+  const cancelIncomingBooking = (bookingId) => {
+    if (removeVendorBooking(bookingId)) setMessage('Booking has been cancelled.');
+  };
+
+  const submitBooking = (event) => {
+    event.preventDefault();
+    const selectedVendor = vendors.find((item) => item.vendorId === booking.vendorId);
+    if (!selectedVendor) {
+      setMessage('Please select a vendor.');
+      return;
+    }
+
+    addVendorBooking({
+      ...booking,
+      amount: booking.vendorAmount,
+      vendorAmount: booking.vendorAmount,
+      vendorName: selectedVendor.businessName,
+      vendorCategory: selectedVendor.category,
+      customerEmail: email,
+      bookingType: 'vendor',
+      bookedByVendorId: vendor.vendorId,
+      bookedByVendorName: vendor.businessName,
+    });
+    setBooking(emptyBooking);
+    setBookingsVersion((current) => current + 1);
+    setMessage(`${selectedVendor.businessName} booking has been sent. Complete details are available in this and the selected vendor dashboard. All vendor bookings are available in Admin.`);
+  };
+
+  return (
+    <section className="vendor-dashboard">
+      <div className="container vendor-dashboard-inner">
+        <header className="vendor-dashboard-heading">
+          <div>
+            <span className="eyebrow">Vendor workspace</span>
+            <h1>Vendor dashboard <span>🎨</span></h1>
+            <p>Manage your EverAfter services and event assignments.</p>
+          </div>
+          <button type="button" className="btn vendor-logout" onClick={logout}>Log out</button>
+        </header>
+
+        <section className="vendor-profile-card" aria-label="Vendor details">
+          <span className="vendor-avatar">🏬</span>
+          <div className="vendor-profile-main">
+            <strong>{vendor.businessName}</strong>
+            <span>Owner: {vendor.ownerName} · {vendor.vendorId}</span>
+          </div>
+          <div className="vendor-profile-meta">
+            <strong>{vendor.category} · {vendor.city}</strong>
+            <span>{vendor.email} · {vendor.phone}</span>
+          </div>
+          <span className="vendor-active-badge">Vendor account</span>
+        </section>
+
+        <div className="vendor-stat-grid">
+          <article><span>📅</span><div><p>Upcoming events</p><strong>{incomingBookings.length}</strong></div></article>
+          <article><span>🗓️</span><div><p>Last vendor booking date</p><strong>{formatBookingDate(lastBookingDate)}</strong></div></article>
+          <article><span>✅</span><div><p>Customer bookings</p><strong>{incomingBookings.length}</strong></div></article>
+          <article><span>₹</span><div><p>Total amount given to vendors</p><strong>₹{totalBookingAmount.toLocaleString('en-IN')}</strong></div></article>
+        </div>
+
+        <div className="vendor-dashboard-grid">
+          <section className="vendor-panel vendor-book-form-panel">
+            <div className="vendor-panel-heading">
+              <div><span className="eyebrow">Vendor booking</span><h2>Book another vendor</h2></div>
+            </div>
+            {message && <div className="vendor-booking-message" role="status">{message}</div>}
+            <form className="vendor-booking-form" onSubmit={submitBooking}>
+              <label>Vendor
+                <select name="vendorId" value={booking.vendorId} onChange={updateBooking} required>
+                  <option value="" disabled>Select a vendor</option>
+                  {vendors.filter((item) => item.vendorId !== vendor.vendorId).map((item) => (
+                    <option key={item.vendorId} value={item.vendorId}>{item.businessName} · {item.category} · {item.city}</option>
+                  ))}
+                </select>
+              </label>
+              <label>Couple’s names<input name="coupleName" value={booking.coupleName} onChange={updateBooking} placeholder="e.g. Anya & Rohan" required /></label>
+              <label>Event date<input name="eventDate" type="date" value={booking.eventDate} onChange={updateBooking} required /></label>
+              <label>Event time<input name="eventTime" type="time" value={booking.eventTime} onChange={updateBooking} required /></label>
+              <label>Venue or city<input name="location" value={booking.location} onChange={updateBooking} placeholder="Venue, city" required /></label>
+              <label>Expected guests<input name="guests" type="number" min="1" value={booking.guests} onChange={updateBooking} placeholder="Guest count" required /></label>
+              <label>Amount given to vendor (₹)<input name="vendorAmount" type="number" min="0" step="0.01" value={booking.vendorAmount} onChange={updateBooking} placeholder="Enter amount" required /></label>
+              <label className="vendor-booking-requirements">Requirements<textarea name="requirements" value={booking.requirements} onChange={updateBooking} placeholder="Describe the vendor service required" required /></label>
+              <button type="submit" className="btn vendor-booking-submit">Book vendor</button>
+            </form>
+          </section>
+
+          <section className="vendor-panel">
+            <div className="vendor-panel-heading"><div><span className="eyebrow">Booking requests</span><h2>Vendor bookings</h2></div><span className="vendor-request-count">{incomingBookings.length}</span></div>
+            {incomingBookings.length === 0 ? (
+              <div className="vendor-empty-requests"><span>💌</span><strong>No vendor bookings yet</strong><p>Customer and vendor booking details for this vendor will appear here.</p></div>
+            ) : (
+              <div className="vendor-incoming-list">
+                {[...incomingBookings].reverse().map((booking) => (
+                  <article key={booking.id}>
+                    <div className="vendor-incoming-top"><strong>{booking.coupleName}</strong><span>{booking.status}</span></div>
+                    <div className="vendor-booking-date-amount">
+                      <div><span>Vendor booking date</span><strong>{formatBookingDate(booking.eventDate)}</strong></div>
+                      <div><span>Amount given to vendor</span><strong>₹{Number(booking.vendorAmount ?? booking.amount ?? 0).toLocaleString('en-IN')}</strong></div>
+                    </div>
+                    <p>🕒 {booking.eventTime || 'Time not provided'} · 📍 {booking.location}</p>
+                    <div className="vendor-incoming-meta"><span>{booking.guests} guests</span><strong>Vendor category: {booking.vendorCategory}</strong></div>
+                    {editingBookingId === booking.id ? (
+                      <form className="vendor-edit-booking-form" onSubmit={saveEditedBooking}>
+                        <label>Couple’s names<input name="coupleName" value={editedBooking.coupleName} onChange={updateEditedBooking} required /></label>
+                        <label>Event date<input name="eventDate" type="date" value={editedBooking.eventDate} onChange={updateEditedBooking} required /></label>
+                        <label>Event time<input name="eventTime" type="time" value={editedBooking.eventTime} onChange={updateEditedBooking} /></label>
+                        <label>Venue or city<input name="location" value={editedBooking.location} onChange={updateEditedBooking} required /></label>
+                        <label>Guests<input name="guests" type="number" min="1" value={editedBooking.guests} onChange={updateEditedBooking} required /></label>
+                        <label>Amount (₹)<input name="vendorAmount" type="number" min="0" step="0.01" value={editedBooking.vendorAmount} onChange={updateEditedBooking} required /></label>
+                        <label>Vendor category<input name="vendorCategory" value={editedBooking.vendorCategory} onChange={updateEditedBooking} required /></label>
+                        <label className="vendor-edit-requirements">Requirements<textarea name="requirements" value={editedBooking.requirements} onChange={updateEditedBooking} /></label>
+                        <div className="vendor-booking-actions">
+                          <button className="btn vendor-booking-update" type="submit">Save update</button>
+                          <button className="btn vendor-booking-action-cancel" type="button" onClick={() => { setEditingBookingId(null); setEditedBooking(null); }}>Close</button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="vendor-booking-actions">
+                        <button className="btn vendor-booking-update" type="button" onClick={() => startEditingBooking(booking)}>Update</button>
+                        <button className="btn vendor-booking-action-cancel" type="button" onClick={() => cancelIncomingBooking(booking.id)}>Cancel</button>
+                      </div>
+                    )}
+                    {booking.bookingType === 'vendor' ? (
+                      <small>Booked by vendor: {booking.bookedByVendorName} · {booking.bookedByVendorId}</small>
+                    ) : (
+                      <small>Customer: {booking.customerEmail}</small>
+                    )}
+                    {booking.requirements && <p className="vendor-incoming-requirements">“{booking.requirements}”</p>}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+        </div>
+      </div>
+    </section>
+  );
+}

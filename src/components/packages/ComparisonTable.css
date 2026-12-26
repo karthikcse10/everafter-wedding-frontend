@@ -1,0 +1,12 @@
+.cmp-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow); }
+.cmp { width: 100%; border-collapse: collapse; min-width: 640px; }
+.cmp th, .cmp td { padding: 1.05rem 1.3rem; text-align: center; border-bottom: 1px solid var(--line); font-size: 0.93rem; }
+.cmp th:first-child, .cmp td:first-child { text-align: left; font-weight: 500; color: var(--forest); }
+.cmp thead th { background: var(--forest-dark); color: var(--ivory); font-family: var(--font-serif); font-size: 1.5rem; font-weight: 600; }
+.cmp thead th em { display: block; font-family: var(--font-sans); font-style: normal; font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-light); }
+.cmp .feat { background: rgba(184, 146, 74, 0.08); }
+.cmp thead .feat { background: var(--forest); }
+.cmp tbody tr:hover td { background: var(--sage-light); }
+.cmp .yes { color: var(--forest); font-weight: 700; font-size: 1.1rem; }
+.cmp .no { color: #b9bfba; }
+.cmp .btn { padding: 0.65rem 1.2rem; font-size: 0.75rem; }
