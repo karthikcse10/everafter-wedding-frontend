@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ROLE_CONFIG } from '../../components/auth/roleConfig.js';
+import { adminLogin } from '../../service/ApiService.js';
 import { getCustomerRecord, saveCustomerRecord } from '../../utils/customerData.js';
 import { authenticateVendor, getVendorRecords, saveVendorRecord } from '../../utils/vendorData.js';
 import { authenticateStaff, getStaffRecords, saveStaffRecord } from '../../utils/staffData.js';
@@ -64,10 +65,15 @@ export default function RoleLogin() {
       return;
     }
     if (role === 'admin') {
-      if (values.username === 'admin' && values.password === 'admin@123') {
+      try {
+        const admin = adminLogin(values.username, values.password);
+        if (!admin) {
+          setStatus('error');
+          return;
+        }
         sessionStorage.setItem('everafter-admin-authenticated', 'true');
         navigate('/admin-dashboard');
-      } else {
+      } catch {
         setStatus('error');
       }
       return;
