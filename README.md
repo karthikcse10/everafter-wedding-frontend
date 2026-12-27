@@ -2,6 +2,15 @@
 
 React 18 + Vite + React Router 6 + Framer Motion single page application.
 
+AUTHER
+NAME    : s.karthik
+CONTACT : 9159421460
+EMAIL   : s.karthik10cse@gmail.com
+SKILLS  : Java Full Stack Application Development Frontend Reactjs
+
+
+
+
 ## Run
 
 ```bash
