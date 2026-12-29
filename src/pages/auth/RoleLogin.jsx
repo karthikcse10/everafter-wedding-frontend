@@ -153,6 +153,8 @@ export default function RoleLogin() {
             ? 'That OTP is incorrect. Please try again.'
             : role === 'staff'
               ? 'Please check your staff details and password.'
+            : role === 'admin'
+              ? 'Incorrect admin username or password. Please try again.'
             : role === 'vendor' && vendorMode === 'register'
               ? 'Please check the password and confirm password fields.'
               : 'Incorrect Vendor ID, email or password. Please try again.'}
