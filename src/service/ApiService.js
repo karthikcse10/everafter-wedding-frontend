@@ -1,6 +1,6 @@
 // In development, Vite proxies /api to Spring Boot. Set VITE_API_BASE_URL
 // when the backend is hosted at a different address or under another context path.
-const BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+const BASE = (import.meta.env.VITE_API_BASE_URL || 'https://everafter-backend-production-a33757f7.up.railway.app/api').replace(/\/$/, '');
 
 // Synchronous, so existing components work without changes
 function api(method, path, body) {
