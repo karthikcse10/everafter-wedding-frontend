@@ -7,6 +7,14 @@ function api(method, path, body) {
     const xhr = new XMLHttpRequest();
     try {
         xhr.open(method, BASE + path, false);
+        if (method === 'GET') {
+
+            xhr.setRequestHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+
+            xhr.setRequestHeader('Pragma', 'no-cache');
+
+        }
+
         if (body) xhr.setRequestHeader('Content-Type', 'application/json');
         xhr.send(body ? JSON.stringify(body) : null);
     } catch (error) {
@@ -65,14 +73,14 @@ export const removeCustomerBooking = (email, id) =>
 // Vendor
 export const getVendorRecords = () => list('/vendors');
 export const getVendorRecord = (email) => getVendorRecords().find((r) => r.email === clean(email)) || null;
-export const saveVendorRecord = (record) => api('POST', '/vendors', record);
+export const saveVendorRecord = (record) => changed('vendors', api('POST', '/vendors', record));
 export const authenticateVendor = (identifier, password) =>
     api('POST', '/vendors/login', { identifier: identifier || '', password });
 
 // Staff
 export const getStaffRecords = () => list('/staff');
 export const getStaffRecord = (email) => getStaffRecords().find((r) => r.email === clean(email)) || null;
-export const saveStaffRecord = (record) => api('POST', '/staff', record);
+export const saveStaffRecord = (record) => changed('staff', api('POST', '/staff', record));
 export const authenticateStaff = (email, password) =>
     api('POST', '/staff/login', { identifier: email || '', password });
 
@@ -115,4 +123,4 @@ export const addInquiry = (inquiry) => changed('inquiries', api('POST', '/inquir
 export const deleteInquiry = (id) => changed('inquiries', Boolean(api('DELETE', `/inquiries/${id}`)));
 
 // Refresh data changed in other browsers
-setInterval(() => ['customer-bookings', 'vendor-bookings', 'staff-bookings', 'inquiries'].forEach(notify), 5000);
+setInterval(() => ['vendors', 'staff', 'customer-bookings', 'vendor-bookings', 'staff-bookings', 'inquiries'].forEach(notify), 5000);
