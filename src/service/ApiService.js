@@ -123,4 +123,9 @@ export const addInquiry = (inquiry) => changed('inquiries', api('POST', '/inquir
 export const deleteInquiry = (id) => changed('inquiries', Boolean(api('DELETE', `/inquiries/${id}`)));
 
 // Refresh data changed in other browsers
-setInterval(() => ['vendors', 'staff', 'customer-bookings', 'vendor-bookings', 'staff-bookings', 'inquiries'].forEach(notify), 5000);
+const SYNC_CHANNELS = ['vendors', 'staff', 'customer-bookings', 'vendor-bookings', 'staff-bookings', 'inquiries'];
+const syncAll = () => SYNC_CHANNELS.forEach(notify);
+setInterval(syncAll, 2000);
+window.addEventListener('focus', syncAll);
+window.addEventListener('online', syncAll);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll(); });
