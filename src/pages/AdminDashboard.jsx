@@ -59,12 +59,12 @@ export default function AdminDashboard() {
     if (editing) document.getElementById('admin-booking-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [editing]);
 
-  if (sessionStorage.getItem('everafter-admin-authenticated') !== 'true') {
+  if (localStorage.getItem('everafter-admin-authenticated') !== 'true') {
     return <Navigate to="/login/admin" replace />;
   }
 
   const logout = () => {
-    sessionStorage.removeItem('everafter-admin-authenticated');
+    localStorage.removeItem('everafter-admin-authenticated');
     navigate('/login/admin');
   };
 

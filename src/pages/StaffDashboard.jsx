@@ -6,7 +6,7 @@ import './StaffDashboard.css';
 
 export default function StaffDashboard() {
   const navigate = useNavigate();
-  const email = sessionStorage.getItem('everafter-staff-email');
+  const email = localStorage.getItem('everafter-staff-email');
   const staff = email ? getStaffRecord(email) : null;
   const [bookingsVersion, setBookingsVersion] = useState(0);
   const [editingBookingId, setEditingBookingId] = useState(null);
@@ -30,7 +30,7 @@ export default function StaffDashboard() {
   if (!email || !staff) return <Navigate to="/login/staff" replace />;
 
   const logout = () => {
-    sessionStorage.removeItem('everafter-staff-email');
+    localStorage.removeItem('everafter-staff-email');
     navigate('/login/staff');
   };
 

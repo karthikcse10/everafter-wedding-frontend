@@ -17,7 +17,7 @@ const emptyBooking = {
 
 export default function VendorDashboard() {
   const navigate = useNavigate();
-  const email = sessionStorage.getItem('everafter-vendor-email');
+  const email = localStorage.getItem('everafter-vendor-email');
   const vendor = email ? getVendorRecord(email) : null;
   const [bookingsVersion, setBookingsVersion] = useState(0);
   const [booking, setBooking] = useState(emptyBooking);
@@ -51,7 +51,7 @@ export default function VendorDashboard() {
   if (!email || !vendor) return <Navigate to="/login/vendor" replace />;
 
   const logout = () => {
-    sessionStorage.removeItem('everafter-vendor-email');
+    localStorage.removeItem('everafter-vendor-email');
     navigate('/login/vendor');
   };
 

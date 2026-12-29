@@ -8,7 +8,7 @@ const emptyBooking = { couple: '', weddingDate: '', venue: '', packageName: '', 
 
 export default function CustomerDashboard() {
   const navigate = useNavigate();
-  const email = sessionStorage.getItem('everafter-customer-email');
+  const email = localStorage.getItem('everafter-customer-email');
   const [record, setRecord] = useState(() => email ? getCustomerRecord(email) : null);
   const [booking, setBooking] = useState(emptyBooking);
   const [message, setMessage] = useState('');
@@ -62,7 +62,7 @@ export default function CustomerDashboard() {
     setMessage('');
   };
   const logout = () => {
-    sessionStorage.removeItem('everafter-customer-email');
+    localStorage.removeItem('everafter-customer-email');
     navigate('/login/customer');
   };
 

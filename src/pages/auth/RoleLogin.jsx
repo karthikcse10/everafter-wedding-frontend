@@ -22,15 +22,15 @@ export default function RoleLogin() {
   const [vendorMode, setVendorMode] = useState(() => getVendorRecords().length === 0 ? 'register' : 'login');
   const [staffMode, setStaffMode] = useState(() => getStaffRecords().length === 0 ? 'register' : 'login');
 
-  if (role === 'staff' && sessionStorage.getItem('everafter-staff-email')) {
+  if (role === 'staff' && localStorage.getItem('everafter-staff-email')) {
     return <Navigate to="/staff-dashboard" replace />;
   }
 
   if (!cfg) return <Navigate to="/login" replace />;
-  if (role === 'vendor' && sessionStorage.getItem('everafter-vendor-email')) {
+  if (role === 'vendor' && localStorage.getItem('everafter-vendor-email')) {
     return <Navigate to="/vendor-dashboard" replace />;
   }
-  if (role === 'customer' && sessionStorage.getItem('everafter-customer-email')) {
+  if (role === 'customer' && localStorage.getItem('everafter-customer-email')) {
     return <Navigate to="/customer-dashboard" replace />;
   }
 
@@ -45,7 +45,7 @@ export default function RoleLogin() {
       const email = (values.email || '').trim().toLowerCase();
       if (customerOtp === null) {
         if (getCustomerRecord(email)) {
-          sessionStorage.setItem('everafter-customer-email', email);
+          localStorage.setItem('everafter-customer-email', email);
           navigate('/customer-dashboard');
           return;
         }
@@ -60,7 +60,7 @@ export default function RoleLogin() {
         return;
       }
       saveCustomerRecord({ email, bookings: [] });
-      sessionStorage.setItem('everafter-customer-email', email);
+      localStorage.setItem('everafter-customer-email', email);
       navigate('/customer-dashboard');
       return;
     }
@@ -71,7 +71,7 @@ export default function RoleLogin() {
           setStatus('error');
           return;
         }
-        sessionStorage.setItem('everafter-admin-authenticated', 'true');
+        localStorage.setItem('everafter-admin-authenticated', 'true');
         navigate('/admin-dashboard');
       } catch {
         setStatus('error');
@@ -93,7 +93,7 @@ export default function RoleLogin() {
           city: values.city.trim(),
           password: values.password,
         });
-        sessionStorage.setItem('everafter-vendor-email', vendor.email);
+        localStorage.setItem('everafter-vendor-email', vendor.email);
         navigate('/vendor-dashboard');
         return;
       }
@@ -102,7 +102,7 @@ export default function RoleLogin() {
         setStatus('error');
         return;
       }
-      sessionStorage.setItem('everafter-vendor-email', vendor.email);
+      localStorage.setItem('everafter-vendor-email', vendor.email);
       navigate('/vendor-dashboard');
       return;
     }
@@ -117,7 +117,7 @@ export default function RoleLogin() {
           email: (values.email || '').trim(),
           password: values.password,
         });
-        sessionStorage.setItem('everafter-staff-email', staff.email);
+        localStorage.setItem('everafter-staff-email', staff.email);
         navigate('/staff-dashboard');
         return;
       }
@@ -126,7 +126,7 @@ export default function RoleLogin() {
         setStatus('error');
         return;
       }
-      sessionStorage.setItem('everafter-staff-email', staff.email);
+      localStorage.setItem('everafter-staff-email', staff.email);
       navigate('/staff-dashboard');
       return;
     }
