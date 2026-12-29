@@ -52,7 +52,27 @@ const list = (path) => {
     try { return api('GET', path) || []; } catch { return []; }
 };
 const clean = (email) => String(email || '').trim().toLowerCase();
-const notify = (name) => window.dispatchEvent(new Event(`everafter-${name}-updated`));
+const SYNC_BUS_NAME = 'everafter-live-sync';
+const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(SYNC_BUS_NAME) : null;
+const emitLocal = (name) => window.dispatchEvent(new Event(`everafter-${name}-updated`));
+const notify = (name) => {
+    emitLocal(name);
+    try { syncChannel?.postMessage({ name, ts: Date.now() }); } catch {}
+    try { localStorage.setItem('everafter-sync-ping', JSON.stringify({ name, ts: Date.now() })); } catch {}
+};
+if (syncChannel) {
+    syncChannel.onmessage = (event) => {
+        if (event?.data?.name) emitLocal(event.data.name);
+    };
+}
+window.addEventListener('storage', (event) => {
+    if (event.key === 'everafter-sync-ping' && event.newValue) {
+        try {
+            const payload = JSON.parse(event.newValue);
+            if (payload?.name) emitLocal(payload.name);
+        } catch {}
+    }
+});
 const changed = (name, result) => { notify(name); return result; };
 
 // Admin
