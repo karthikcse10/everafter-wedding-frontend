@@ -22,6 +22,7 @@ export default function VendorDashboard() {
   const [bookingsVersion, setBookingsVersion] = useState(0);
   const [booking, setBooking] = useState(emptyBooking);
   const [message, setMessage] = useState('');
+  const [customerBookingForm, setCustomerBookingForm] = useState({ customerEmail: "", coupleName: "", eventDate: "", venue: "", packageName: "Standard Package", amount: "" });
   const [editingBookingId, setEditingBookingId] = useState(null);
   const [editedBooking, setEditedBooking] = useState(null);
   const vendors = getVendorRecords();
@@ -32,6 +33,35 @@ export default function VendorDashboard() {
     const refreshBookings = () => { setEditingBookingId(null); setEditedBooking(null); setBookingsVersion((current) => current + 1); };
     window.addEventListener('storage', refreshBookings);
     window.addEventListener('everafter-vendor-bookings-updated', refreshBookings);
+
+  const handleCustomerVendorBook = (e) => {
+    e.preventDefault();
+    if (!vendor) return;
+    const customerEmail = String(customerBookingForm.customerEmail || "").trim().toLowerCase();
+    if (!customerEmail) {
+      setMessage("Please enter customer email.");
+      return;
+    }
+    const created = addVendorBooking({
+      vendorId: vendor.vendorId,
+      vendorName: vendor.businessName,
+      vendorCategory: vendor.category,
+      customerEmail,
+      coupleName: customerBookingForm.coupleName || customerEmail,
+      eventDate: customerBookingForm.eventDate || "",
+      venue: customerBookingForm.venue || "",
+      packageName: customerBookingForm.packageName || "Standard Package",
+      amount: Number(customerBookingForm.amount || 0),
+      status: "Booked",
+      bookingType: "customer"
+    });
+    if (created) {
+      setCustomerBookingForm({ customerEmail: "", coupleName: "", eventDate: "", venue: "", packageName: "Standard Package", amount: "" });
+      setBookingsVersion((current) => current + 1);
+      setMessage("Vendor booked for customer.");
+    }
+  };
+
     return () => {
       window.removeEventListener('storage', refreshBookings);
       window.removeEventListener('everafter-vendor-bookings-updated', refreshBookings);
@@ -91,7 +121,10 @@ export default function VendorDashboard() {
   };
 
   const cancelIncomingBooking = (bookingId) => {
-    if (removeVendorBooking(bookingId)) setMessage('Booking has been cancelled.');
+    if (removeVendorBooking(bookingId)) {
+      setBookingsVersion((current) => current + 1);
+      setMessage('Booking has been cancelled.');
+    }
   };
 
   const submitBooking = (event) => {
@@ -149,6 +182,16 @@ export default function VendorDashboard() {
           <article><span>✅</span><div><p>Customer bookings</p><strong>{incomingBookings.length}</strong></div></article>
           <article><span>₹</span><div><p>Total amount given to vendors</p><strong>₹{totalBookingAmount.toLocaleString('en-IN')}</strong></div></article>
         </div>
+        <form onSubmit={handleCustomerVendorBook} className="vendor-customer-book-form" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "8px", marginBottom: "16px" }}>
+          <input type="email" required placeholder="Customer Email" value={customerBookingForm.customerEmail} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, customerEmail: e.target.value }))} />
+          <input type="text" placeholder="Couple / Client Name" value={customerBookingForm.coupleName} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, coupleName: e.target.value }))} />
+          <input type="date" value={customerBookingForm.eventDate} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, eventDate: e.target.value }))} />
+          <input type="text" placeholder="Venue" value={customerBookingForm.venue} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, venue: e.target.value }))} />
+          <input type="text" placeholder="Package" value={customerBookingForm.packageName} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, packageName: e.target.value }))} />
+          <input type="number" min="0" placeholder="Amount" value={customerBookingForm.amount} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, amount: e.target.value }))} />
+          <button type="submit" className="btn">Book Vendor</button>
+        </form>
+
 
         <div className="vendor-dashboard-grid">
           <section className="vendor-panel vendor-book-form-panel" style={{ display: "none" }} aria-hidden="true">
