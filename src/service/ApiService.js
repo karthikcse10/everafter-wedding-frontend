@@ -51,7 +51,24 @@ function api(method, path, body) {
 const list = (path) => {
     try { return api('GET', path) || []; } catch { return []; }
 };
-const clean = (email) => String(email || '').trim().toLowerCase();
+const clean = (email) => String(email || "").trim().toLowerCase();
+const GET_CACHE_TTL_MS = 4000;
+const getCache = new Map();
+const cacheKey = (path) => BASE + path;
+const clearGetCache = (prefix = "") => {
+    for (const key of getCache.keys()) {
+        if (!prefix || key.includes(prefix)) getCache.delete(key);
+    }
+};
+const cachedGet = (path) => {
+    const key = cacheKey(path);
+    const now = Date.now();
+    const hit = getCache.get(key);
+    if (hit && now - hit.ts < GET_CACHE_TTL_MS) return hit.data;
+    const data = api("GET", path);
+    getCache.set(key, { ts: now, data });
+    return data;
+};
 const SYNC_BUS_NAME = 'everafter-live-sync';
 const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(SYNC_BUS_NAME) : null;
 const emitLocal = (name) => window.dispatchEvent(new Event(`everafter-${name}-updated`));
@@ -73,7 +90,7 @@ window.addEventListener('storage', (event) => {
         } catch {}
     }
 });
-const changed = (name, result) => { notify(name); return result; };
+const changed = (name, result) => { clearGetCache(); notify(name); return result; };
 
 // Admin
 export const adminLogin = (username, password) => api('POST', '/admin/login', { identifier: username, password });
@@ -81,8 +98,8 @@ export const adminLogin = (username, password) => api('POST', '/admin/login', { 
 // Customer
 const customerPath = (email) => `/customers/${encodeURIComponent(clean(email))}`;
 export const getCustomerRecords = () => list('/customers');
-export const getCustomerRecord = (email) => api('GET', customerPath(email));
-export const saveCustomerRecord = (record) => api('POST', '/customers', { email: record.email });
+export const getCustomerRecord = (email) => cachedGet(customerPath(email));
+export const saveCustomerRecord = (record) => { const res = api('POST', '/customers', { email: record.email }); clearGetCache("/customers"); return res; };
 export const addCustomerBooking = (email, booking) =>
     changed('customer-bookings', api('POST', `${customerPath(email)}/bookings`, booking));
 export const updateCustomerBooking = (email, id, changes) =>
@@ -145,7 +162,7 @@ export const deleteInquiry = (id) => changed('inquiries', Boolean(api('DELETE', 
 // Refresh data changed in other browsers
 const SYNC_CHANNELS = ['vendors', 'staff', 'customer-bookings', 'vendor-bookings', 'staff-bookings', 'inquiries'];
 const syncAll = () => SYNC_CHANNELS.forEach(notify);
-setInterval(syncAll, 2000);
+setInterval(() => { clearGetCache(); syncAll(); }, 30000);
 window.addEventListener('focus', syncAll);
 window.addEventListener('online', syncAll);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll(); });
