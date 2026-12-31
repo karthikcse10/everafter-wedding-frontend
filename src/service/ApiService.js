@@ -122,21 +122,27 @@ export const authenticateStaff = (email, password) =>
     api('POST', '/staff/login', { identifier: email || '', password });
 
 // Vendor bookings
-export const getVendorBookingRecords = () => list('/vendor-bookings');
+export const getVendorBookingRecords = (vendorId = '') => {
+    const query = vendorId ? `/vendor-bookings?vendorId=${encodeURIComponent(String(vendorId).trim())}` : '/vendor-bookings';
+    return list(query);
+};
 export function getVendorBookings(vendorId, vendorName = '') {
-    const records = getVendorBookingRecords();
+    const normalizedVendorId = String(vendorId || '').trim().toLowerCase();
     const normalizedVendorName = String(vendorName || '').trim().toLowerCase();
-    const belongsToVendor = (booking) =>
-        booking.vendorId === vendorId
-        || booking.bookedByVendorId === vendorId
-        || (normalizedVendorName && String(booking.vendorName || '').trim().toLowerCase() === normalizedVendorName);
+    const records = normalizedVendorId ? getVendorBookingRecords(vendorId) : [];
+    const matchesVendorTarget = (booking) =>
+        String(booking.vendorId || '').trim().toLowerCase() === normalizedVendorId
+        || (!booking.vendorId && normalizedVendorName && String(booking.vendorName || '').trim().toLowerCase() === normalizedVendorName);
     const fromCustomers = records.filter((b) =>
-        belongsToVendor(b)
+        matchesVendorTarget(b)
         && b.bookingType !== 'vendor'
         && !b.bookedByVendorId
     );
-    const latest = records.filter((b) => b.bookingType === 'vendor' && belongsToVendor(b)).at(-1);
-    return latest ? [...fromCustomers, latest] : fromCustomers;
+    const ownVendorBookings = records.filter((b) =>
+        b.bookingType === 'vendor'
+        && String(b.bookedByVendorId || '').trim().toLowerCase() === normalizedVendorId
+    );
+    return [...fromCustomers, ...ownVendorBookings];
 }
 export const getCustomerVendorBookings = (email) =>
     getVendorBookingRecords().filter((b) => b.customerEmail === clean(email) && !b.bookedByVendorId);
