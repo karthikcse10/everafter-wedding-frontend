@@ -18,7 +18,7 @@ export default function StaffDashboard() {
   void bookingsVersion;
 
   useEffect(() => {
-    const refreshBookings = () => setBookingsVersion((current) => current + 1);
+    const refreshBookings = () => { setEditingBookingId(null); setEditedBooking(null); setBookingsVersion((current) => current + 1); };
     window.addEventListener('storage', refreshBookings);
     window.addEventListener('everafter-staff-bookings-updated', refreshBookings);
     return () => {

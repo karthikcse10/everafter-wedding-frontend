@@ -161,7 +161,8 @@ export default function AdminDashboard() {
             <h1>Welcome, Admin <span>✨</span></h1>
             <p>Here’s what’s happening across your wedding planning platform.</p>
           </div>
-          <button type="button" className="btn admin-logout" onClick={logout}>Log out</button>
+          <button type="button" className="btn admin-refresh-btn" onClick={() => { setBookingsVersion((c) => c + 1); setActionMessage("Synced latest customer, vendor, and staff records."); }}>Get latest</button>
+            <button type="button" className="btn admin-logout" onClick={logout}>Log out</button>
         </div>
 
         <div className="admin-stat-grid">

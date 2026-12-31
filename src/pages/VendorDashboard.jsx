@@ -29,7 +29,7 @@ export default function VendorDashboard() {
   void bookingsVersion;
 
   useEffect(() => {
-    const refreshBookings = () => setBookingsVersion((current) => current + 1);
+    const refreshBookings = () => { setEditingBookingId(null); setEditedBooking(null); setBookingsVersion((current) => current + 1); };
     window.addEventListener('storage', refreshBookings);
     window.addEventListener('everafter-vendor-bookings-updated', refreshBookings);
     return () => {
@@ -151,7 +151,7 @@ export default function VendorDashboard() {
         </div>
 
         <div className="vendor-dashboard-grid">
-          <section className="vendor-panel vendor-book-form-panel">
+          <section className="vendor-panel vendor-book-form-panel" style={{ display: "none" }} aria-hidden="true">
             <div className="vendor-panel-heading">
               <div><span className="eyebrow">Vendor booking</span><h2>Book another vendor</h2></div>
             </div>
@@ -209,7 +209,7 @@ export default function VendorDashboard() {
                     ) : (
                       <div className="vendor-booking-actions">
                         <button className="btn vendor-booking-update" type="button" onClick={() => startEditingBooking(booking)}>Update</button>
-                        <button className="btn vendor-booking-action-cancel" type="button" onClick={() => cancelIncomingBooking(booking.id)}>Cancel</button>
+                        <button className="btn vendor-booking-action-cancel" type="button" onClick={() => cancelIncomingBooking(booking.id)}>Delete</button>
                       </div>
                     )}
                     {booking.bookingType === 'vendor' ? (
