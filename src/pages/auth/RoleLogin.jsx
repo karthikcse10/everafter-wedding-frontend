@@ -45,7 +45,7 @@ export default function RoleLogin() {
       const email = (values.email || '').trim().toLowerCase();
       if (customerOtp === null) {
         if (getCustomerRecord(email)) {
-          localStorage.setItem('everafter-customer-email', email);
+          localStorage.setItem('everafter-customer-email', String(email || "").trim().toLowerCase());
           navigate('/customer-dashboard');
           return;
         }
@@ -60,7 +60,7 @@ export default function RoleLogin() {
         return;
       }
       saveCustomerRecord({ email, bookings: [] });
-      localStorage.setItem('everafter-customer-email', email);
+      localStorage.setItem('everafter-customer-email', String(email || "").trim().toLowerCase());
       navigate('/customer-dashboard');
       return;
     }
@@ -100,7 +100,7 @@ export default function RoleLogin() {
           city: values.city.trim(),
           password: values.password,
         });
-        localStorage.setItem('everafter-vendor-email', vendor.email);
+        localStorage.setItem('everafter-vendor-email', String(vendor.email || "").trim().toLowerCase());
         navigate('/vendor-dashboard');
         return;
       }
@@ -109,7 +109,7 @@ export default function RoleLogin() {
         setStatus('error');
         return;
       }
-      localStorage.setItem('everafter-vendor-email', vendor.email);
+      localStorage.setItem('everafter-vendor-email', String(vendor.email || "").trim().toLowerCase());
       navigate('/vendor-dashboard');
       return;
     }
@@ -124,7 +124,7 @@ export default function RoleLogin() {
           email: (values.email || '').trim(),
           password: values.password,
         });
-        localStorage.setItem('everafter-staff-email', staff.email);
+        localStorage.setItem('everafter-staff-email', String(staff.email || "").trim().toLowerCase());
         navigate('/staff-dashboard');
         return;
       }
@@ -133,7 +133,7 @@ export default function RoleLogin() {
         setStatus('error');
         return;
       }
-      localStorage.setItem('everafter-staff-email', staff.email);
+      localStorage.setItem('everafter-staff-email', String(staff.email || "").trim().toLowerCase());
       navigate('/staff-dashboard');
       return;
     }
