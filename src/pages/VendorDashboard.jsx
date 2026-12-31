@@ -27,6 +27,16 @@ export default function VendorDashboard() {
   const [editedBooking, setEditedBooking] = useState(null);
   const vendors = getVendorRecords();
   const incomingBookings = vendor ? getVendorBookings(vendor.vendorId, vendor.businessName) : [];
+
+  // Reset stale vendor state when a different vendor logs in
+  useEffect(() => {
+    setBooking(emptyBooking);
+    setCustomerBookingForm({ customerEmail: "", coupleName: "", eventDate: "", venue: "", packageName: "Standard Package", amount: "" });
+    setEditingBookingId(null);
+    setEditedBooking(null);
+    setMessage("");
+  }, [email, vendor?.vendorId]);
+
   void bookingsVersion;
 
   useEffect(() => {
