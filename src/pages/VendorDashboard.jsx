@@ -315,7 +315,7 @@ export default function VendorDashboard() {
                   })}
                 </div>
               )}
-              <input type="number" min="0" placeholder="Amount" value={customerBookingForm.amount} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, amount: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
+              <input type="number" min="0" placeholder="Amount" value={customerBookingForm.amount} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, amount: e.target.value }))} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "4px" }}>
                 <button type="submit" className="btn" style={{ padding: "11px 22px", fontSize: "15px", minHeight: "44px" }}>Book Vendor</button>
               </div>
