@@ -159,15 +159,8 @@ export default function VendorDashboard() {
     "Custom Package"
   ];
   const togglePackageOption = (option) => {
-    setCustomerBookingForm((f) => {
-      const current = String(f.packageName || "")
-        .split(",")
-        .map((x) => x.trim())
-        .filter(Boolean);
-      const exists = current.includes(option);
-      const next = exists ? current.filter((x) => x !== option) : [...current, option];
-      return { ...f, packageName: next.join(", ") };
-    });
+    setCustomerBookingForm((f) => ({ ...f, packageName: option }));
+    setPackagePickerOpen(false);
   };
   useEffect(() => {
     if (!packagePickerOpen) return;
@@ -196,7 +189,7 @@ export default function VendorDashboard() {
       eventDate: customerBookingForm.eventDate || "",
       venue: customerBookingForm.venue || "",
         location: customerBookingForm.venue || "",
-        packageName: customerBookingForm.packageName || "Standard Package",
+        packageName: customerBookingForm.packageName,
       amount: Number(customerBookingForm.amount || 0),
       status: "Booked",
       bookingType: "customer"
@@ -291,10 +284,7 @@ export default function VendorDashboard() {
                   }}
                 >
                   {VENDOR_PACKAGE_OPTIONS.map((opt) => {
-                    const selectedList = String(customerBookingForm.packageName || "")
-                      .split(",")
-                      .map((x) => x.trim())
-                      .filter(Boolean);
+                    const selectedList = customerBookingForm.packageName ? [customerBookingForm.packageName] : [];
                     const selected = selectedList.includes(opt);
                     return (
                       <button
