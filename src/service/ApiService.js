@@ -65,19 +65,55 @@ const readSnap = (path) => {
   } catch { return null; }
 };
 
+
+const bgInflight = new Set();
+const revalidateInBg = (path) => {
+  if (bgInflight.has(path) || typeof fetch === "undefined") return;
+  bgInflight.add(path);
+  fetch(BASE + path, {
+    method: "GET",
+    headers: { "Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache" }
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data === null || data === undefined) return;
+      const key = cacheKey(path);
+      const prev = getCache.get(key)?.data ?? readSnap(path);
+      getCache.set(key, { ts: Date.now(), data });
+      saveSnap(path, data);
+      if (JSON.stringify(prev) !== JSON.stringify(data)) {
+        const ch = path.split("?")[0].replace(/^\//, "");
+        if (ch) emitLocal(ch);
+      }
+    })
+    .catch(() => {})
+    .finally(() => bgInflight.delete(path));
+};
+
 const list = (path) => {
+  const key = cacheKey(path);
+  const hit = getCache.get(key);
+  if (hit && Date.now() - hit.ts < GET_CACHE_TTL_MS) {
+    return Array.isArray(hit.data) ? hit.data : [];
+  }
   const snap = readSnap(path);
+  if (Array.isArray(snap)) {
+    getCache.set(key, { ts: Date.now(), data: snap });
+    revalidateInBg(path);
+    return snap;
+  }
   try {
     const res = api("GET", path);
-    const data = res || [];
+    const data = Array.isArray(res) ? res : [];
     saveSnap(path, data);
+    getCache.set(key, { ts: Date.now(), data });
     return data;
   } catch {
-    return Array.isArray(snap) ? snap : [];
+    return [];
   }
 };
 const clean = (email) => String(email || "").trim().toLowerCase();
-const GET_CACHE_TTL_MS = 30000;
+const GET_CACHE_TTL_MS = 60000;
 const getCache = new Map();
 const cacheKey = (path) => BASE + path;
 const clearGetCache = (prefix = "") => {
