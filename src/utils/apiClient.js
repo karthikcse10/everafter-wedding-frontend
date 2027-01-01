@@ -1,4 +1,5 @@
 const DEFAULT_TIMEOUT_MS = 12000;
+const inflightGets = new Map();
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -15,59 +16,115 @@ export async function smoothFetch(url, options = {}) {
     retryDelayMs = 600,
     headers = {},
     signal: externalSignal,
+    dedupeGet = true,
     ...rest
   } = options;
 
-  let attempt = 0;
+  const method = (rest.method || "GET").toUpperCase();
+  const dedupeKey = dedupeGet && method === "GET" && !externalSignal ? `${method}:${url}` : null;
 
-  while (true) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (dedupeKey && inflightGets.has(dedupeKey)) {
+    const sharedResponse = await inflightGets.get(dedupeKey);
+    return sharedResponse.clone();
+  }
 
-    const onAbort = () => controller.abort();
-    if (externalSignal) {
-      if (externalSignal.aborted) {
-        clearTimeout(timer);
-        throw new DOMException("Aborted", "AbortError");
+  const runRequest = async () => {
+    let attempt = 0;
+
+    while (true) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+      const onAbort = () => controller.abort();
+      if (externalSignal) {
+        if (externalSignal.aborted) {
+          clearTimeout(timer);
+          throw new DOMException("Aborted", "AbortError");
+        }
+        externalSignal.addEventListener("abort", onAbort, { once: true });
       }
-      externalSignal.addEventListener("abort", onAbort, { once: true });
-    }
 
-    try {
-      const response = await fetch(url, {
-        ...rest,
-        cache: rest.cache || "no-store",
-        headers: {
-          "Cache-Control": "no-cache, no-store, must-revalidate",
-          Pragma: "no-cache",
-          ...headers,
-        },
-        signal: controller.signal,
-      });
+      try {
+        const response = await fetch(url, {
+          ...rest,
+          method,
+          cache: rest.cache || "no-store",
+          headers: {
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            Pragma: "no-cache",
+            ...headers,
+          },
+          signal: controller.signal,
+        });
 
-      clearTimeout(timer);
-      if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
+        clearTimeout(timer);
+        if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
 
-      if (isRetryableStatus(response.status) && attempt < retries) {
+        if (isRetryableStatus(response.status) && attempt < retries) {
+          attempt += 1;
+          await sleep(retryDelayMs * attempt);
+          continue;
+        }
+
+        return response;
+      } catch (err) {
+        clearTimeout(timer);
+        if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
+
+        const isExternalAbort = externalSignal && externalSignal.aborted;
+        if (isExternalAbort || attempt >= retries) {
+          throw err;
+        }
+
         attempt += 1;
         await sleep(retryDelayMs * attempt);
-        continue;
       }
+    }
+  };
 
-      return response;
-    } catch (err) {
-      clearTimeout(timer);
-      if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
+  if (dedupeKey) {
+    const promise = runRequest().finally(() => {
+      inflightGets.delete(dedupeKey);
+    });
+    inflightGets.set(dedupeKey, promise);
+    const response = await promise;
+    return response.clone();
+  }
 
-      const isExternalAbort = externalSignal && externalSignal.aborted;
-      if (isExternalAbort || attempt >= retries) {
-        throw err;
-      }
+  return runRequest();
+}
 
-      attempt += 1;
-      await sleep(retryDelayMs * attempt);
+export async function apiJson(url, options = {}) {
+  const response = await smoothFetch(url, {
+    ...options,
+    headers: {
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {}),
+    },
+  });
+
+  const text = await response.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
     }
   }
+
+  if (!response.ok) {
+    const message =
+      (data && typeof data === "object" && (data.message || data.error)) ||
+      `Request failed with status ${response.status}`;
+    const error = new Error(message);
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
 }
 
 export function onNetworkReconnect(callback) {
@@ -75,15 +132,22 @@ export function onNetworkReconnect(callback) {
     return () => {};
   }
 
-  const handleOnline = () => callback();
+  let timer = null;
+  const trigger = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => callback(), 250);
+  };
+
+  const handleOnline = () => trigger();
   const handleVisibility = () => {
-    if (document.visibilityState === "visible") callback();
+    if (document.visibilityState === "visible") trigger();
   };
 
   window.addEventListener("online", handleOnline);
   document.addEventListener("visibilitychange", handleVisibility);
 
   return () => {
+    clearTimeout(timer);
     window.removeEventListener("online", handleOnline);
     document.removeEventListener("visibilitychange", handleVisibility);
   };
