@@ -317,7 +317,7 @@ export default function VendorDashboard() {
               )}
               <input type="number" min="0" placeholder="Amount" value={customerBookingForm.amount} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, amount: e.target.value }))} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "4px" }}>
-                <button type="submit" className="btn" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "100%", minHeight: "44px", padding: "11px 22px", fontSize: "15px", fontWeight: 600, cursor: "pointer",  padding: "11px 22px", fontSize: "15px", minHeight: "44px" }}>Book Vendor</button>
+                <button type="submit" className="btn" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "100%", minHeight: "44px", padding: "11px 22px", fontSize: "15px", fontWeight: 600, cursor: "pointer" }}>Book Vendor</button>
               </div>
               </div>
               </form>
@@ -363,7 +363,7 @@ export default function VendorDashboard() {
                     <p>🕒 {booking.eventTime || "Time not provided"} · 📍 {booking.location || booking.venue || "Venue not provided"}{booking.packageName ? ` · ${booking.packageName}` : ""}</p>
                     <div className="vendor-incoming-meta"><span>{booking.guests} guests</span><strong>Vendor category: {booking.vendorCategory}</strong></div>
                       <div className="vendor-incoming-actions">
-                        <button className="btn vendor-booking-action-cancel" type="button" onClick={() => cancelIncomingBooking(booking.id)} style={{ display: inline-flex, alignItems: "center", justifyContent: "center", padding: "8px 14px", borderRadius: "10px", border: "1px solid rgba(220, 38, 38, 0.35)", background: "rgba(220, 38, 38, 0.08)", color: "#b91c1c", fontWeight: 600, fontSize: "13px", cursor: "pointer", marginTop: "10px" }}>Delete</button>
+                        <button className="btn vendor-booking-action-cancel" type="button" onClick={() => cancelIncomingBooking(booking.id)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "8px 14px", borderRadius: "10px", border: "1px solid rgba(220, 38, 38, 0.35)", background: "rgba(220, 38, 38, 0.08)", color: "#b91c1c", fontWeight: 600, fontSize: "13px", cursor: "pointer", marginTop: "10px" }}>Delete</button>
                       </div>
                     {booking.bookingType === 'vendor' ? (
                       <small>Booked by vendor: {booking.bookedByVendorName} · {booking.bookedByVendorId}</small>
