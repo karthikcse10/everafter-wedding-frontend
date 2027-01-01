@@ -48,11 +48,36 @@ function api(method, path, body) {
     }
 }
 
+
+const SNAP_PREFIX = "everafter_snap_";
+const saveSnap = (path, data) => {
+  try {
+    if (data === undefined) return;
+    localStorage.setItem(SNAP_PREFIX + path, JSON.stringify({ ts: Date.now(), data }));
+  } catch {}
+};
+const readSnap = (path) => {
+  try {
+    const raw = localStorage.getItem(SNAP_PREFIX + path);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && "data" in parsed ? parsed.data : null;
+  } catch { return null; }
+};
+
 const list = (path) => {
-    try { return api('GET', path) || []; } catch { return []; }
+  const snap = readSnap(path);
+  try {
+    const res = api("GET", path);
+    const data = res || [];
+    saveSnap(path, data);
+    return data;
+  } catch {
+    return Array.isArray(snap) ? snap : [];
+  }
 };
 const clean = (email) => String(email || "").trim().toLowerCase();
-const GET_CACHE_TTL_MS = 4000;
+const GET_CACHE_TTL_MS = 30000;
 const getCache = new Map();
 const cacheKey = (path) => BASE + path;
 const clearGetCache = (prefix = "") => {
@@ -66,6 +91,7 @@ const cachedGet = (path) => {
     const hit = getCache.get(key);
     if (hit && now - hit.ts < GET_CACHE_TTL_MS) return hit.data;
     const data = api("GET", path);
+    saveSnap(path, data);
     getCache.set(key, { ts: now, data });
     return data;
 };
