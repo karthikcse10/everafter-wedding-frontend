@@ -296,7 +296,7 @@ export default function VendorDashboard() {
                     </div>
                     <p>🕒 {booking.eventTime || "Time not provided"} · 📍 {booking.location || booking.venue || "Venue not provided"}{booking.packageName ? ` · ${booking.packageName}` : ""}</p>
                     <div className="vendor-incoming-meta"><span>{booking.guests} guests</span><strong>Vendor category: {booking.vendorCategory}</strong></div>
-                    >Update</button>
+
                         <button className="btn vendor-booking-action-cancel" type="button" onClick={() => cancelIncomingBooking(booking.id)}>Delete</button>
                       </div>
                     )}
