@@ -21,6 +21,7 @@ export default function VendorDashboard() {
   const vendor = email ? getVendorRecord(email) : null;
   const [bookingsVersion, setBookingsVersion] = useState(0);
   const [optimisticBookingsByVendor, setOptimisticBookingsByVendor] = useState({});
+  const [packagePickerOpen, setPackagePickerOpen] = useState(false);
   const [booking, setBooking] = useState(emptyBooking);
   const [message, setMessage] = useState('');
   const [showCustomerBookForm, setShowCustomerBookForm] = useState(false);
@@ -50,6 +51,7 @@ export default function VendorDashboard() {
   useEffect(() => {
     setBooking(emptyBooking);
     setCustomerBookingForm({ customerEmail: "", coupleName: "", eventDate: "", venue: "", packageName: "Standard Package", amount: "" });
+      setPackagePickerOpen(false);
     setEditingBookingId(null);
     setEditedBooking(null);
     setMessage("");
@@ -159,6 +161,28 @@ export default function VendorDashboard() {
     setBooking(emptyBooking);
     setBookingsVersion((current) => current + 1);
     setMessage(`${selectedVendor.businessName} booking has been sent. Complete details are available in this and the selected vendor dashboard. All vendor bookings are available in Admin.`);
+  };
+
+  const VENDOR_PACKAGE_OPTIONS = [
+    "Standard Package",
+    "Silver Package",
+    "Gold Package",
+    "Platinum Package",
+    "Bridal & Groom Combo",
+    "Event Day Coverage",
+    "Custom Package"
+  ];
+
+  const togglePackageOption = (option) => {
+    setCustomerBookingForm((f) => {
+      const current = String(f.packageName || "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+      const exists = current.includes(option);
+      const next = exists ? current.filter((x) => x !== option) : [...current, option];
+      return { ...f, packageName: next.join(", ") };
+    });
   };
 
   const handleCustomerVendorBook = (e) => {
