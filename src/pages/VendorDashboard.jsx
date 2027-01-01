@@ -20,6 +20,7 @@ export default function VendorDashboard() {
   const email = localStorage.getItem('everafter-vendor-email');
   const vendor = email ? getVendorRecord(email) : null;
   const [bookingsVersion, setBookingsVersion] = useState(0);
+  const [optimisticBookingsByVendor, setOptimisticBookingsByVendor] = useState({});
   const [booking, setBooking] = useState(emptyBooking);
   const [message, setMessage] = useState('');
   const [showCustomerBookForm, setShowCustomerBookForm] = useState(false);
@@ -29,11 +30,19 @@ export default function VendorDashboard() {
   const vendors = getVendorRecords();
   const rawVendorBookings = vendor ? getVendorBookings(vendor.vendorId, vendor.businessName) : [];
     const currentVendorId = String(vendor?.vendorId || "").trim().toLowerCase();
+    const vendorOptimistic = currentVendorId ? (optimisticBookingsByVendor[currentVendorId] || []) : [];
+    const combinedBookings = [...rawVendorBookings, ...vendorOptimistic];
+    const seenBookingIds = new Set();
     const incomingBookings = vendor
-      ? rawVendorBookings.filter((b) => {
+      ? combinedBookings.filter((b) => {
           const bVendorId = String(b.vendorId || "").trim().toLowerCase();
           const bBookedBy = String(b.bookedByVendorId || "").trim().toLowerCase();
-          return (bVendorId && bVendorId === currentVendorId) || (bBookedBy && bBookedBy === currentVendorId);
+          const belongsToVendor = (bVendorId && bVendorId === currentVendorId) || (bBookedBy && bBookedBy === currentVendorId);
+          if (!belongsToVendor) return false;
+          const key = String(b.id || "");
+          if (key && seenBookingIds.has(key)) return false;
+          if (key) seenBookingIds.add(key);
+          return true;
         })
       : [];
 
@@ -112,7 +121,13 @@ export default function VendorDashboard() {
   };
 
   const cancelIncomingBooking = (bookingId) => {
-      if (removeVendorBooking(bookingId)) {
+      const currentKey = String(vendor?.vendorId || "").trim().toLowerCase();
+      removeVendorBooking(bookingId);
+      setOptimisticBookingsByVendor((prev) => ({
+        ...prev,
+        [currentKey]: (prev[currentKey] || []).filter((item) => String(item.id) !== String(bookingId)),
+      }));
+      {
         if (editingBookingId === bookingId) {
           setEditingBookingId(null);
           setEditedBooking(null);
@@ -154,7 +169,7 @@ export default function VendorDashboard() {
       setMessage("Please enter customer email.");
       return;
     }
-    const created = addVendorBooking({
+    const payload = {
       vendorId: vendor.vendorId,
       vendorName: vendor.businessName,
       vendorCategory: vendor.category,
@@ -167,8 +182,22 @@ export default function VendorDashboard() {
       amount: Number(customerBookingForm.amount || 0),
       status: "Booked",
       bookingType: "customer"
-    });
-    if (created) {
+    };
+      const created = addVendorBooking(payload);
+      const currentKey = String(vendor.vendorId || "").trim().toLowerCase();
+      const optimisticRecord = {
+        ...payload,
+        id: (created && created.id) || `local-${Date.now()}`,
+        location: payload.venue || payload.location || "",
+        guests: payload.guests || 1,
+        vendorAmount: Number(payload.amount || 0),
+        status: payload.status || "Booked",
+      };
+      setOptimisticBookingsByVendor((prev) => ({
+        ...prev,
+        [currentKey]: [...(prev[currentKey] || []), optimisticRecord],
+      }));
+      if (created || optimisticRecord) {
         setCustomerBookingForm({ customerEmail: "", coupleName: "", eventDate: "", venue: "", packageName: "Standard Package", amount: "" });
         setShowCustomerBookForm(false);
         setBookingsVersion((current) => current + 1);
