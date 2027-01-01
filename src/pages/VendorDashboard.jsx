@@ -245,7 +245,7 @@ export default function VendorDashboard() {
           <article><span>✅</span><div><p>Customer bookings</p><strong>{incomingBookings.length}</strong></div></article>
           <article><span>₹</span><div><p>Total amount given to vendors</p><strong>₹{totalBookingAmount.toLocaleString('en-IN')}</strong></div></article>
         </div>
-        <form onSubmit={handleCustomerVendorBook} className="vendor-panel vendor-customer-book-form" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px", padding: "22px", marginBottom: "20px", borderRadius: "16px", fontSize: "15px" }}>
+        <form onSubmit={handleCustomerVendorBook} className="vendor-panel vendor-customer-book-form" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px 18px", alignItems: "start", padding: "22px", marginBottom: "20px", borderRadius: "16px", fontSize: "15px" }}>
               <div className="vendor-panel-heading" style={{ gridColumn: "1 / -1", marginBottom: "2px" }}>
                 <div>
                   <span className="eyebrow">Customer booking</span>
@@ -256,7 +256,7 @@ export default function VendorDashboard() {
               <input type="text" placeholder="Couple / Client Name" value={customerBookingForm.coupleName} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, coupleName: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <input type="date" value={customerBookingForm.eventDate} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, eventDate: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <input type="text" placeholder="Venue" value={customerBookingForm.venue} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, venue: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
-              <div ref={packagePickerRef} style={{ position: "relative", width: "100%", minWidth: 0, boxSizing: "border-box", }}>
+              <div ref={packagePickerRef} style={{ position: "relative", width: "100%", minWidth: 0, boxSizing: "border-box", margin: 0, }}>
               <input
                 type="text"
                 readOnly
@@ -315,7 +315,7 @@ export default function VendorDashboard() {
                   })}
                 </div>
               )}
-              <input type="number" min="0" placeholder="Amount" value={customerBookingForm.amount} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, amount: e.target.value }))} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
+              <input type="number" min="0" placeholder="Amount" value={customerBookingForm.amount} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, amount: e.target.value }))} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", margin: 0, padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "4px" }}>
                 <button type="submit" className="btn" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "100%", minHeight: "44px", padding: "11px 22px", fontSize: "15px", fontWeight: 600, cursor: "pointer" }}>Book Vendor</button>
               </div>
