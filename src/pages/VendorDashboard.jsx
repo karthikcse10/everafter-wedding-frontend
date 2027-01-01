@@ -28,7 +28,14 @@ export default function VendorDashboard() {
   const [editedBooking, setEditedBooking] = useState(null);
   const vendors = getVendorRecords();
   const rawVendorBookings = vendor ? getVendorBookings(vendor.vendorId, vendor.businessName) : [];
-    const incomingBookings = vendor ? rawVendorBookings.filter((b) => String(b.vendorId || "").trim().toLowerCase() === String(vendor.vendorId || "").trim().toLowerCase() || (b.bookedByVendorId && String(b.bookedByVendorId).trim().toLowerCase() === String(vendor.vendorId || "").trim().toLowerCase())) : [];
+    const currentVendorId = String(vendor?.vendorId || "").trim().toLowerCase();
+    const incomingBookings = vendor
+      ? rawVendorBookings.filter((b) => {
+          const bVendorId = String(b.vendorId || "").trim().toLowerCase();
+          const bBookedBy = String(b.bookedByVendorId || "").trim().toLowerCase();
+          return (bVendorId && bVendorId === currentVendorId) || (bBookedBy && bBookedBy === currentVendorId);
+        })
+      : [];
 
   // Reset stale vendor state when a different vendor logs in
   useEffect(() => {
@@ -37,8 +44,8 @@ export default function VendorDashboard() {
     setEditingBookingId(null);
     setEditedBooking(null);
     setMessage("");
-    setShowCustomerBookForm(false);
-  }, [email, vendor?.vendorId]);
+      setShowCustomerBookForm(false);
+    }, [email, vendor?.vendorId]);
 
   void bookingsVersion;
 
@@ -105,11 +112,15 @@ export default function VendorDashboard() {
   };
 
   const cancelIncomingBooking = (bookingId) => {
-    if (removeVendorBooking(bookingId)) {
-      setBookingsVersion((current) => current + 1);
-      setMessage('Booking has been cancelled.');
-    }
-  };
+      if (removeVendorBooking(bookingId)) {
+        if (editingBookingId === bookingId) {
+          setEditingBookingId(null);
+          setEditedBooking(null);
+        }
+        setBookingsVersion((current) => current + 1);
+        setMessage('Booking has been deleted.');
+      }
+    };
 
   const submitBooking = (event) => {
     event.preventDefault();
@@ -158,10 +169,11 @@ export default function VendorDashboard() {
       bookingType: "customer"
     });
     if (created) {
-      setCustomerBookingForm({ customerEmail: "", coupleName: "", eventDate: "", venue: "", packageName: "Standard Package", amount: "" });
-      setBookingsVersion((current) => current + 1);
-      setMessage("Vendor booked for customer.");
-    }
+        setCustomerBookingForm({ customerEmail: "", coupleName: "", eventDate: "", venue: "", packageName: "Standard Package", amount: "" });
+        setShowCustomerBookForm(false);
+        setBookingsVersion((current) => current + 1);
+        setMessage("Vendor booked for customer.");
+      }
   };
 
   return (
