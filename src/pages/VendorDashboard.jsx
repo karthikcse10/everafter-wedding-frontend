@@ -296,24 +296,7 @@ export default function VendorDashboard() {
                     </div>
                     <p>🕒 {booking.eventTime || "Time not provided"} · 📍 {booking.location || booking.venue || "Venue not provided"}{booking.packageName ? ` · ${booking.packageName}` : ""}</p>
                     <div className="vendor-incoming-meta"><span>{booking.guests} guests</span><strong>Vendor category: {booking.vendorCategory}</strong></div>
-                    {editingBookingId === booking.id ? (
-                      <form className="vendor-edit-booking-form" onSubmit={saveEditedBooking}>
-                        <label>Couple’s names<input name="coupleName" value={editedBooking.coupleName} onChange={updateEditedBooking} required /></label>
-                        <label>Event date<input name="eventDate" type="date" value={editedBooking.eventDate} onChange={updateEditedBooking} required /></label>
-                        <label>Event time<input name="eventTime" type="time" value={editedBooking.eventTime} onChange={updateEditedBooking} /></label>
-                        <label>Venue or city<input name="location" value={editedBooking.location} onChange={updateEditedBooking} required /></label>
-                        <label>Guests<input name="guests" type="number" min="1" value={editedBooking.guests} onChange={updateEditedBooking} required /></label>
-                        <label>Amount (₹)<input name="vendorAmount" type="number" min="0" step="0.01" value={editedBooking.vendorAmount} onChange={updateEditedBooking} required /></label>
-                        <label>Vendor category<input name="vendorCategory" value={editedBooking.vendorCategory} onChange={updateEditedBooking} required /></label>
-                        <label className="vendor-edit-requirements">Requirements<textarea name="requirements" value={editedBooking.requirements} onChange={updateEditedBooking} /></label>
-                        <div className="vendor-booking-actions">
-                          <button className="btn vendor-booking-update" type="submit">Save update</button>
-                          <button className="btn vendor-booking-action-cancel" type="button" onClick={() => { setEditingBookingId(null); setEditedBooking(null); }}>Close</button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className="vendor-booking-actions">
-                        <button className="btn vendor-booking-update" type="button" onClick={() => startEditingBooking(booking)}>Update</button>
+                    >Update</button>
                         <button className="btn vendor-booking-action-cancel" type="button" onClick={() => cancelIncomingBooking(booking.id)}>Delete</button>
                       </div>
                     )}
