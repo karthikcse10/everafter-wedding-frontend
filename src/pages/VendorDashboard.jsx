@@ -3,7 +3,6 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { getVendorRecord, getVendorRecords } from '../utils/vendorData.js';
 import { addVendorBooking, getVendorBookings, removeVendorBooking, updateVendorBooking } from '../utils/vendorBookingData.js';
 import './VendorDashboard.css';
-
 const emptyBooking = {
   vendorId: '',
   coupleName: '',
@@ -14,7 +13,6 @@ const emptyBooking = {
   vendorAmount: '',
   requirements: '',
 };
-
 export default function VendorDashboard() {
   const navigate = useNavigate();
   const email = localStorage.getItem('everafter-vendor-email');
@@ -22,6 +20,7 @@ export default function VendorDashboard() {
   const [bookingsVersion, setBookingsVersion] = useState(0);
   const [optimisticBookingsByVendor, setOptimisticBookingsByVendor] = useState({});
   const [packagePickerOpen, setPackagePickerOpen] = useState(false);
+  const packagePickerRef = useRef(null);
   const [booking, setBooking] = useState(emptyBooking);
   const [message, setMessage] = useState('');
   const [showCustomerBookForm, setShowCustomerBookForm] = useState(false);
@@ -46,7 +45,6 @@ export default function VendorDashboard() {
           return true;
         })
       : [];
-
   // Reset stale vendor state when a different vendor logs in
   useEffect(() => {
     setBooking(emptyBooking);
@@ -57,9 +55,7 @@ export default function VendorDashboard() {
     setMessage("");
       setShowCustomerBookForm(false);
     }, [email, vendor?.vendorId]);
-
   void bookingsVersion;
-
   useEffect(() => {
     const refreshBookings = () => { setEditingBookingId(null); setEditedBooking(null); setBookingsVersion((current) => current + 1); };
     window.addEventListener('storage', refreshBookings);
@@ -79,18 +75,14 @@ export default function VendorDashboard() {
     if (!date) return 'No date yet';
     return new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${date}T00:00:00`));
   };
-
   if (!email || !vendor) return <Navigate to="/login/vendor" replace />;
-
   const logout = () => {
     localStorage.removeItem('everafter-vendor-email');
     navigate('/login/vendor');
   };
-
   const updateBooking = (event) => {
     setBooking((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
-
   const startEditingBooking = (item) => {
     setEditingBookingId(item.id);
     setEditedBooking({
@@ -104,11 +96,9 @@ export default function VendorDashboard() {
       requirements: item.requirements || '',
     });
   };
-
   const updateEditedBooking = (event) => {
     setEditedBooking((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
-
   const saveEditedBooking = (event) => {
     event.preventDefault();
     const updated = updateVendorBooking(editingBookingId, {
@@ -121,7 +111,6 @@ export default function VendorDashboard() {
       setMessage('Booking details have been updated.');
     }
   };
-
   const cancelIncomingBooking = (bookingId) => {
       const currentKey = String(vendor?.vendorId || "").trim().toLowerCase();
       removeVendorBooking(bookingId);
@@ -138,7 +127,6 @@ export default function VendorDashboard() {
         setMessage('Booking has been deleted.');
       }
     };
-
   const submitBooking = (event) => {
     event.preventDefault();
     const selectedVendor = vendors.find((item) => item.vendorId === booking.vendorId);
@@ -146,7 +134,6 @@ export default function VendorDashboard() {
       setMessage('Please select a vendor.');
       return;
     }
-
     addVendorBooking({
       ...booking,
       amount: booking.vendorAmount,
@@ -162,7 +149,6 @@ export default function VendorDashboard() {
     setBookingsVersion((current) => current + 1);
     setMessage(`${selectedVendor.businessName} booking has been sent. Complete details are available in this and the selected vendor dashboard. All vendor bookings are available in Admin.`);
   };
-
   const VENDOR_PACKAGE_OPTIONS = [
     "Standard Package",
     "Silver Package",
@@ -172,7 +158,6 @@ export default function VendorDashboard() {
     "Event Day Coverage",
     "Custom Package"
   ];
-
   const togglePackageOption = (option) => {
     setCustomerBookingForm((f) => {
       const current = String(f.packageName || "")
@@ -184,7 +169,16 @@ export default function VendorDashboard() {
       return { ...f, packageName: next.join(", ") };
     });
   };
-
+  useEffect(() => {
+    if (!packagePickerOpen) return;
+    const handleOutside = (e) => {
+      if (packagePickerRef.current && !packagePickerRef.current.contains(e.target)) {
+        setPackagePickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [packagePickerOpen]);
   const handleCustomerVendorBook = (e) => {
     e.preventDefault();
     if (!vendor) return;
@@ -228,7 +222,6 @@ export default function VendorDashboard() {
         setMessage("Vendor booked for customer.");
       }
   };
-
   return (
     <section className="vendor-dashboard">
       <div className="container vendor-dashboard-inner">
@@ -240,7 +233,6 @@ export default function VendorDashboard() {
           </div>
           <button type="button" className="btn vendor-logout" onClick={logout}>Log out</button>
         </header>
-
         <section className="vendor-profile-card" aria-label="Vendor details">
           <span className="vendor-avatar">🏬</span>
           <div className="vendor-profile-main">
@@ -252,8 +244,8 @@ export default function VendorDashboard() {
             <span>{vendor.email} · {vendor.phone}</span>
           </div>
           <span className="vendor-active-badge">Vendor account</span>
-        </section>
 
+        </section>
         <div className="vendor-stat-grid">
           <article><span>📅</span><div><p>Upcoming events</p><strong>{incomingBookings.length}</strong></div></article>
           <article><span>🗓️</span><div><p>Last vendor booking date</p><strong>{formatBookingDate(lastBookingDate)}</strong></div></article>
@@ -271,14 +263,75 @@ export default function VendorDashboard() {
               <input type="text" placeholder="Couple / Client Name" value={customerBookingForm.coupleName} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, coupleName: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <input type="date" value={customerBookingForm.eventDate} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, eventDate: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <input type="text" placeholder="Venue" value={customerBookingForm.venue} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, venue: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
-              <input type="text" placeholder="Package" value={customerBookingForm.packageName} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, packageName: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
+              <div ref={packagePickerRef} style={{ position: "relative" }}>
+              <input
+                type="text"
+                readOnly
+                placeholder="Package"
+                value={customerBookingForm.packageName}
+                onClick={() => setPackagePickerOpen((o) => !o)}
+                style={{ width: "100%", padding: "11px 13px", fontSize: "15px", minHeight: "44px", cursor: "pointer" }}
+              />
+              {packagePickerOpen && (
+                <div
+                  role="listbox"
+                  aria-label="Package options"
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 4px)",
+                    left: 0,
+                    right: 0,
+                    zIndex: 40,
+                    background: "#fff",
+                    border: "1px solid #c9c9c9",
+                    borderRadius: "8px",
+                    boxShadow: "0 10px 24px rgba(0,0,0,0.16)",
+                    maxHeight: "230px",
+                    overflowY: "auto"
+                  }}
+                >
+                  {VENDOR_PACKAGE_OPTIONS.map((opt) => {
+                    const selectedList = String(customerBookingForm.packageName || "")
+                      .split(",")
+                      .map((x) => x.trim())
+                      .filter(Boolean);
+                    const selected = selectedList.includes(opt);
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => togglePackageOption(opt)}
+                        style={{
+                          width: "100%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          padding: "10px 13px",
+                          border: "none",
+                          borderBottom: "1px solid rgba(0,0,0,0.06)",
+                          background: selected ? "rgba(180, 120, 70, 0.14)" : "#fff",
+                          color: "#1f1f1f",
+                          fontSize: "14px",
+                          textAlign: "left",
+                          cursor: "pointer"
+                        }}
+                      >
+                        <span>{opt}</span>
+                        <span>{selected ? "✓" : ""}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <input type="number" min="0" placeholder="Amount" value={customerBookingForm.amount} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, amount: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "4px" }}>
                 <button type="submit" className="btn" style={{ padding: "11px 22px", fontSize: "15px", minHeight: "44px" }}>Book Vendor</button>
               </div>
-            </form>
-
-
+              </div>
+              </form>
+              
         <div className="vendor-dashboard-grid">
           <section className="vendor-panel vendor-book-form-panel" style={{ display: "none" }} aria-hidden="true">
             <div className="vendor-panel-heading">
@@ -304,7 +357,6 @@ export default function VendorDashboard() {
               <button type="submit" className="btn vendor-booking-submit">Book vendor</button>
             </form>
           </section>
-
           <section className="vendor-panel">
             <div className="vendor-panel-heading"><div><span className="eyebrow">Booking requests</span><h2>Vendor bookings</h2></div><span className="vendor-request-count">{incomingBookings.length}</span></div>
             {incomingBookings.length === 0 ? (
@@ -320,7 +372,6 @@ export default function VendorDashboard() {
                     </div>
                     <p>🕒 {booking.eventTime || "Time not provided"} · 📍 {booking.location || booking.venue || "Venue not provided"}{booking.packageName ? ` · ${booking.packageName}` : ""}</p>
                     <div className="vendor-incoming-meta"><span>{booking.guests} guests</span><strong>Vendor category: {booking.vendorCategory}</strong></div>
-
                       <div className="vendor-incoming-actions">
                         <button className="btn vendor-booking-action-cancel" type="button" onClick={() => cancelIncomingBooking(booking.id)}>Delete</button>
                       </div>
@@ -335,7 +386,6 @@ export default function VendorDashboard() {
               </div>
             )}
           </section>
-
         </div>
       </div>
     </section>
