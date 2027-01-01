@@ -165,10 +165,33 @@ export const getInquiries = () => list('/inquiries');
 export const addInquiry = (inquiry) => changed('inquiries', api('POST', '/inquiries', inquiry));
 export const deleteInquiry = (id) => changed('inquiries', Boolean(api('DELETE', `/inquiries/${id}`)));
 
+
+const inflightPrefetch = new Set();
+export function prefetchPortalData(role = "customer", vendorId = "") {
+  const targets = ["/vendors"];
+  if (role === "admin") {
+    targets.push("/staff", "/customer-bookings", "/vendor-bookings", "/staff-bookings", "/inquiries");
+  } else if (role === "vendor") {
+    targets.push(vendorId ? `/vendor-bookings?vendorId=${encodeURIComponent(String(vendorId).trim())}` : "/vendor-bookings");
+  } else if (role === "staff") {
+    targets.push("/staff", "/staff-bookings");
+  } else {
+    targets.push("/customer-bookings");
+  }
+  targets.forEach((path) => {
+    if (inflightPrefetch.has(path)) return;
+    inflightPrefetch.add(path);
+    Promise.resolve().then(() => {
+      try { list(path); } catch (_) {}
+      finally { inflightPrefetch.delete(path); }
+    });
+  });
+}
+
 // Refresh data changed in other browsers
 const SYNC_CHANNELS = ['vendors', 'staff', 'customer-bookings', 'vendor-bookings', 'staff-bookings', 'inquiries'];
 const syncAll = () => SYNC_CHANNELS.forEach(notify);
-setInterval(() => { clearGetCache(); syncAll(); }, 30000);
+setInterval(() => { syncAll(); }, 60000);
 window.addEventListener('focus', syncAll);
 window.addEventListener('online', syncAll);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll(); });
