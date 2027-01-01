@@ -207,14 +207,7 @@ export default function VendorDashboard() {
           <article><span>✅</span><div><p>Customer bookings</p><strong>{incomingBookings.length}</strong></div></article>
           <article><span>₹</span><div><p>Total amount given to vendors</p><strong>₹{totalBookingAmount.toLocaleString('en-IN')}</strong></div></article>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "16px", flexWrap: "wrap" }}>
-            {message && <div className="vendor-booking-message" role="status" style={{ margin: 0 }}>{message}</div>}
-            <button type="button" className="btn" onClick={() => setShowCustomerBookForm((prev) => !prev)} style={{ marginLeft: "auto" }}>
-              {showCustomerBookForm ? "Hide booking form" : "Book vendor"}
-            </button>
-          </div>
-          {showCustomerBookForm && (
-            <form onSubmit={handleCustomerVendorBook} className="vendor-panel vendor-customer-book-form" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px", padding: "22px", marginBottom: "20px", borderRadius: "16px", fontSize: "15px" }}>
+        <form onSubmit={handleCustomerVendorBook} className="vendor-panel vendor-customer-book-form" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px", padding: "22px", marginBottom: "20px", borderRadius: "16px", fontSize: "15px" }}>
               <div className="vendor-panel-heading" style={{ gridColumn: "1 / -1", marginBottom: "2px" }}>
                 <div>
                   <span className="eyebrow">Customer booking</span>
@@ -228,11 +221,9 @@ export default function VendorDashboard() {
               <input type="text" placeholder="Package" value={customerBookingForm.packageName} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, packageName: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <input type="number" min="0" placeholder="Amount" value={customerBookingForm.amount} onChange={(e) => setCustomerBookingForm((f) => ({ ...f, amount: e.target.value }))} style={{ padding: "11px 13px", fontSize: "15px", minHeight: "44px" }} />
               <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "4px" }}>
-                <button type="button" className="btn vendor-booking-action-cancel" onClick={() => setShowCustomerBookForm(false)}>Cancel</button>
                 <button type="submit" className="btn" style={{ padding: "11px 22px", fontSize: "15px", minHeight: "44px" }}>Book Vendor</button>
               </div>
             </form>
-          )}
 
 
         <div className="vendor-dashboard-grid">
