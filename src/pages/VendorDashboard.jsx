@@ -26,7 +26,8 @@ export default function VendorDashboard() {
   const [editingBookingId, setEditingBookingId] = useState(null);
   const [editedBooking, setEditedBooking] = useState(null);
   const vendors = getVendorRecords();
-  const incomingBookings = vendor ? getVendorBookings(vendor.vendorId, vendor.businessName) : [];
+  const rawVendorBookings = vendor ? getVendorBookings(vendor.vendorId, vendor.businessName) : [];
+    const incomingBookings = vendor ? rawVendorBookings.filter((b) => String(b.vendorId || "").trim().toLowerCase() === String(vendor.vendorId || "").trim().toLowerCase() || (b.bookedByVendorId && String(b.bookedByVendorId).trim().toLowerCase() === String(vendor.vendorId || "").trim().toLowerCase())) : [];
 
   // Reset stale vendor state when a different vendor logs in
   useEffect(() => {
@@ -148,7 +149,8 @@ export default function VendorDashboard() {
       coupleName: customerBookingForm.coupleName || customerEmail,
       eventDate: customerBookingForm.eventDate || "",
       venue: customerBookingForm.venue || "",
-      packageName: customerBookingForm.packageName || "Standard Package",
+        location: customerBookingForm.venue || "",
+        packageName: customerBookingForm.packageName || "Standard Package",
       amount: Number(customerBookingForm.amount || 0),
       status: "Booked",
       bookingType: "customer"
@@ -192,6 +194,7 @@ export default function VendorDashboard() {
           <article><span>₹</span><div><p>Total amount given to vendors</p><strong>₹{totalBookingAmount.toLocaleString('en-IN')}</strong></div></article>
         </div>
         <form onSubmit={handleCustomerVendorBook} className="vendor-panel vendor-customer-book-form" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px", padding: "22px", marginBottom: "20px", borderRadius: "16px", fontSize: "15px" }}>
+            {message && <div className="vendor-booking-message" role="status" style={{ gridColumn: "1 / -1" }}>{message}</div>}
           <div className="vendor-panel-heading" style={{ gridColumn: "1 / -1", marginBottom: "2px" }}>
             <div>
               <span className="eyebrow">Customer booking</span>
@@ -249,7 +252,7 @@ export default function VendorDashboard() {
                       <div><span>Vendor booking date</span><strong>{formatBookingDate(booking.eventDate)}</strong></div>
                       <div><span>Amount given to vendor</span><strong>₹{Number(booking.vendorAmount ?? booking.amount ?? 0).toLocaleString('en-IN')}</strong></div>
                     </div>
-                    <p>🕒 {booking.eventTime || 'Time not provided'} · 📍 {booking.location}</p>
+                    <p>🕒 {booking.eventTime || "Time not provided"} · 📍 {booking.location || booking.venue || "Venue not provided"}{booking.packageName ? ` · ${booking.packageName}` : ""}</p>
                     <div className="vendor-incoming-meta"><span>{booking.guests} guests</span><strong>Vendor category: {booking.vendorCategory}</strong></div>
                     {editingBookingId === booking.id ? (
                       <form className="vendor-edit-booking-form" onSubmit={saveEditedBooking}>
